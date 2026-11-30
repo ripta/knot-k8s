@@ -37,7 +37,7 @@ spec:
 
       containers:
         - name: knot-migrate
-          image: knot:v1.20.0
+          image: knot:v1.20.1
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:

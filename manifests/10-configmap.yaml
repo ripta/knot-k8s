@@ -47,8 +47,11 @@ data:
   # After that, rolling back to the Go knot is no longer clean. Unset it once
   # the log says "sealed migrated per-repo signing keys". The knot fails to
   # start if this names a file that is gone.
+  # The migration Job leaves the archive in /data, not /data/knot2. The knot
+  # loads repo-signing-keys.json from beside sealed-keys even when this is
+  # unset. Never put the archive back there.
   # See README.md, "Commit to the Rust knot".
-  # KNOT_REPO_SIGNING_KEYS: "/data/knot2/repo-signing-keys.json"
+  # KNOT_REPO_SIGNING_KEYS: "/data/repo-signing-keys.json"
 
   # ingress-nginx fronts both listeners, so every client arrives from a
   # controller pod IP. Without these, all users share one HTTP rate limit and

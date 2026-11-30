@@ -38,7 +38,7 @@ spec:
 
       containers:
         - name: knot-migrate
-          image: knot:v1.20.0
+          image: knot:v1.20.1
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:
@@ -72,6 +72,15 @@ spec:
               # Root wrote all of it. Hand it to the knot user.
               if [ -d /data/knot2 ]; then chown -R 2357:2357 /data/knot2; fi
 
+              # Move the signing-key archive out of /data/knot2. The knot loads
+              # repo-signing-keys.json on its own when it sits beside
+              # sealed-keys. It would then move every repo's did:plc on its
+              # first start, and rollback would stop being clean. Out here it
+              # is read only when KNOT_REPO_SIGNING_KEYS names it.
+              if [ -e /data/knot2/repo-signing-keys.json ]; then
+                mv /data/knot2/repo-signing-keys.json /data/repo-signing-keys.json
+              fi
+
               # Reading the db as root may have created -wal and -shm owned by
               # root. Give them back to the Go knot's git user, also 2357, so a
               # rollback can open its database.
@@ -83,7 +92,7 @@ spec:
                 echo "knot-migrate exited $rc. Read the report above before going on."
                 exit "$rc"
               fi
-              echo "migration done. Copy /data/knot2/repo-signing-keys.json off the cluster."
+              echo "migration done. Copy /data/repo-signing-keys.json off the cluster."
           env:
             - name: KNOT_HOSTNAME
               valueFrom:

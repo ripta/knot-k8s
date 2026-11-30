@@ -1,4 +1,4 @@
-from rust:1.96-slim-trixie as builder
+from rust:1.99-slim-trixie as builder
 
 arg TAG
 

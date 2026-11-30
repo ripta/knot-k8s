@@ -34,7 +34,7 @@ The image exposes 5555 (HTTP) and 2222 (SSH).
 `TAG` selects the upstream release and doubles as the image tag. `IMAGE`
 selects the image name.
 
-    make build TAG=v1.20.0 IMAGE=knot
+    make build TAG=v1.20.1 IMAGE=knot
 
 ## Configuration
 
