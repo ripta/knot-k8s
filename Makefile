@@ -1,4 +1,4 @@
-TAG ?= v1.20.0
+TAG ?= v1.20.1
 IMAGE ?= knot
 
 .PHONY: help build

@@ -45,7 +45,7 @@ spec:
         # are writable at start and will not create them. On a migrated volume
         # they already exist and this is a no-op.
         - name: init-host-key
-          image: knot:v1.20.0
+          image: knot:v1.20.1
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:
@@ -68,7 +68,7 @@ spec:
 
       containers:
         - name: knot
-          image: knot:v1.20.0
+          image: knot:v1.20.1
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:

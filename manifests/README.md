@@ -122,7 +122,7 @@ volume needs room for a second copy of every repo.
 
 ### Before the day
 
-1. Build and push the `knot:v1.20.0` image. Keep `knot:v1.16.1-alpha` in the
+1. Build and push the `knot:v1.20.1` image. Keep `knot:v1.16.1-alpha` in the
    registry, since rollback uses it.
 2. Create the `knot-master-key` Secret as in [Secrets](#secrets). Store the
    key somewhere off the cluster.
@@ -181,7 +181,9 @@ Downtime starts here.
 
 2. Run the migration. The Job first copies the database to
    `/data/knotserver-cutover.db`, which is step 2 of the guide. Then it runs
-   `knot-migrate` and hands `/data/knot2` to the knot user, UID 2357.
+   `knot-migrate` and hands `/data/knot2` to the knot user, UID 2357. Then it
+   moves the signing-key archive to `/data/repo-signing-keys.json`. See
+   [Commit to the Rust knot](#commit-to-the-rust-knot) for why.
 
        kubectl apply -f migrate/migrate.yaml
        kubectl -n knot logs -f job/knot-migrate
@@ -218,18 +220,30 @@ Every migrated repo has a `did:plc`. The Rust knot moves each one onto its own
 signing key. To sign that change, it needs each repo's old key, which the Go
 knot held. `knot-migrate` writes those keys to
 `/data/knot2/repo-signing-keys.json`, but it does not seal them into the key
-store. The knot seals them on start, and only when `KNOT_REPO_SIGNING_KEYS`
-names the archive. Without it, the log has one error per repo:
+store. The knot seals them on start. It reads the archive when
+`KNOT_REPO_SIGNING_KEYS` names it. Since v1.20.1, it also reads
+`repo-signing-keys.json` from beside `sealed-keys` when the variable is unset.
+At the path `knot-migrate` uses, the first start would commit you. So the
+migration Job moves the archive to `/data/repo-signing-keys.json`. Never put it
+back under `/data/knot2`.
+
+Until you commit, the log has one error per repo:
 `plc reconciler gave up on this repository`, with a hint to set
-`repo_signing_keys`. Until then this is expected.
+`repo_signing_keys`. This is expected.
 
 After this step, the repos' DID documents name the Rust knot's key. The Go
 knot can no longer sign for them, so going back is no longer clean.
 
+Did you migrate with v1.20.0 and not commit yet? Then the archive is still in
+`/data/knot2`. Move it before you start v1.20.1:
+
+    kubectl -n knot exec knot-0 -- \
+      mv /data/knot2/repo-signing-keys.json /data/repo-signing-keys.json
+
 1. Copy the archive off the cluster. It holds every repo's private key in
    plaintext.
 
-       kubectl -n knot exec knot-0 -- cat /data/knot2/repo-signing-keys.json \
+       kubectl -n knot exec knot-0 -- cat /data/repo-signing-keys.json \
          > repo-signing-keys.json
 
 2. Uncomment `KNOT_REPO_SIGNING_KEYS` in `10-configmap.yaml`, apply it, and
@@ -252,7 +266,7 @@ knot can no longer sign for them, so going back is no longer clean.
 
 4. Once knot-0 is Ready, delete the archive from the volume.
 
-       kubectl -n knot exec knot-0 -- rm /data/knot2/repo-signing-keys.json
+       kubectl -n knot exec knot-0 -- rm /data/repo-signing-keys.json
 
 ### Going back in case of emergency
 
