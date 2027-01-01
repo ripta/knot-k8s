@@ -1,13 +1,9 @@
 # GCB image build for knot. Triggers knot-k8s-pr and knot-k8s-main, us-central1.
 #
 # - The knot version is read from TAG in the Makefile, so it is set in one place.
-# - Only main pushes the knot:<version> tag, so a PR cannot move the tag the
-#   manifests pin.
-# - The knot is a Rust release build of a large workspace. The timeout is
-#   sized for that on the default machine, not measured. Tune it after a run.
-
-images:
-  - 'gcr.io/$PROJECT_ID/knot:commit-$SHORT_SHA'
+# - Every build builds the image, but only a push to main pushes it. There is no
+#   top-level images: list, because Cloud Build pushes that list on every build.
+# - The Rust release build has taken up to 50 minutes on the default machine.
 
 steps:
   - id: Build
@@ -27,8 +23,27 @@ steps:
           -t gcr.io/$PROJECT_ID/knot:$$KNOT_TAG \
           -f Dockerfile \
           .
-        if [[ "$BRANCH_NAME" == "main" ]]; then
-          docker push gcr.io/$PROJECT_ID/knot:$$KNOT_TAG
+
+  - id: Push
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -e
+
+        # On a PR build, BRANCH_NAME is the PR's own branch, and a fork can name it main.
+        # Do not give _PR_NUMBER a default. It would override the value from the PR trigger.
+        if [[ "$BRANCH_NAME" != "main" || -n "$_PR_NUMBER" ]]; then
+          echo "Not a push to main; the image was built but will not be pushed"
+          exit 0
         fi
 
+        KNOT_TAG=$$(sed -n 's/^TAG ?= //p' Makefile)
+        docker push gcr.io/$PROJECT_ID/knot:commit-$SHORT_SHA
+        docker push gcr.io/$PROJECT_ID/knot:$$KNOT_TAG
+
 timeout: 3600s
+
+options:
+  logging: CLOUD_LOGGING_ONLY
